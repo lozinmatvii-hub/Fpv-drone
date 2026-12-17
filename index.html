@@ -1,4 +1,4 @@
-<title>FPV Місія</title>
+<title>Fight for Flight</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
@@ -26,7 +26,7 @@ button{cursor:pointer}
 .overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(5,7,10,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);z-index:5}
 .overlay[hidden]{display:none}
 .card{width:min(560px,100%);max-height:100%;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:26px}
-.brand{display:flex;align-items:baseline;gap:10px;margin:0 0 4px}
+.brand{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px;margin:0 0 4px}
 .brand b{font-size:38px;line-height:1;letter-spacing:.02em;font-weight:700}
 .brand i{font-style:normal;font-family:var(--mono);color:var(--accent);font-size:13px;letter-spacing:.18em}
 .lead{color:var(--dim);margin:0 0 18px;text-wrap:balance}
@@ -132,7 +132,7 @@ body.touchui #menuBtn{display:none}
 
 <div class="overlay" id="start">
   <div class="card">
-    <h1 class="brand"><b>FPV</b><i>МІСІЯ</i></h1>
+    <h1 class="brand"><b>Fight for Flight</b><i>FPV МІСІЯ</i></h1>
     <p class="lead">Веди FPV-дрон над полем: знищуй танки й вантажівки, перехоплюй Shahed, обходь ППО. Літай сам або разом із друзями в онлайн-кімнаті.</p>
     <div class="sec">Гараж · вибери дрон <button class="mini" id="shopS" type="button">Магазин</button></div><div class="garage" id="garageStart"></div>
     <div class="quick">
@@ -299,9 +299,16 @@ function D(){
 function hRaw(x,z){
   return 4.5*Math.sin(x*0.011+1.3)*Math.cos(z*0.013)+2.2*Math.sin(x*0.031+z*0.027)+1.1*Math.sin(z*0.07+x*0.05)+0.5*Math.sin(x*0.19)*Math.cos(z*0.17);
 }
-function H(x,z){
+var BKX=-112,BKZ=-44;
+function H0(x,z){
   var d=Math.hypot(x,z);
   return hRaw(x,z)*smooth(14,45,d)*(1+smooth(160,420,d)*3.2);
+}
+var BKY=H0(BKX,BKZ);
+function H(x,z){
+  var h=H0(x,z),d=Math.hypot(x-BKX,z-BKZ);
+  if(d<32){var k=smooth(16,32,d);h=BKY*(1-k)+h*k}
+  return h;
 }
 var _n={x:0,y:1,z:0};
 function terrainNormal(x,z){
@@ -407,6 +414,8 @@ var trees=[];
   for(var i=0;i<count*3&&trees.length<count;i++){
     var ang=r()*Math.PI*2,dist=Math.sqrt(r())*620,x=Math.cos(ang)*dist,z=Math.sin(ang)*dist;
     if(Math.hypot(x,z)<28)continue;
+    if(Math.hypot(x-BKX,z-BKZ)<22)continue;
+    if(x>-33&&x<-9&&Math.abs(z)<16)continue;
     if(nearPath(x,z,12)||inZone(x,z))continue;
     trees.push({x:x,z:z,y:H(x,z),s:0.7+r()*0.9});
   }
@@ -437,6 +446,93 @@ var boxes=[];
     var beacon=new THREE.Mesh(new THREE.SphereGeometry(0.5,8,8),new THREE.MeshBasicMaterial({color:0xff2a2a}));
     beacon.position.set(b[0],gy+b[4]+1.2,b[1]);scene.add(beacon);
     boxes.push({x:b[0],z:b[1],hw:b[2]/2,hd:b[3]/2,top:gy+b[4]+0.3});
+  });
+})();
+
+// hangar next to the landing pad
+(function(){
+  var cx=-20.5,cz=0,D=14,L=22,WH=5.5,T=0.5,RS=3.2,xF=cx+D/2,gy=H(cx,cz);
+  function ctex(col,rep){
+    var c=document.createElement('canvas');c.width=c.height=64;var x=c.getContext('2d');
+    x.fillStyle=col;x.fillRect(0,0,64,64);
+    for(var i=0;i<8;i++){x.fillStyle='rgba(0,0,0,.18)';x.fillRect(i*8+5,0,2,64);x.fillStyle='rgba(255,255,255,.10)';x.fillRect(i*8+1,0,2,64)}
+    var t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep,1);return t;
+  }
+  var mWall=new THREE.MeshLambertMaterial({color:0xffffff,map:ctex('#838b94',L/1.5)});
+  var mWallS=new THREE.MeshLambertMaterial({color:0xffffff,map:ctex('#838b94',D/1.5)});
+  var mRoof=new THREE.MeshLambertMaterial({color:0x4d5560}),mDark=new THREE.MeshLambertMaterial({color:0x2c3138});
+  var mConc=new THREE.MeshLambertMaterial({color:0x9a9d9f}),mFloorGlow=new THREE.MeshBasicMaterial({color:0xffe2a0,transparent:true,opacity:0.16,blending:THREE.AdditiveBlending,depthWrite:false});
+  var mWood=new THREE.MeshLambertMaterial({color:0x6b5238}),mMetal=new THREE.MeshLambertMaterial({color:0x3b4048});
+  var mOlive=new THREE.MeshLambertMaterial({color:0x4d5a34}),mOlive2=new THREE.MeshLambertMaterial({color:0x5f6b43});
+  var mDoor=new THREE.MeshLambertMaterial({color:0xffffff,map:ctex('#5b6b4a',4)});
+  var mLamp=new THREE.MeshBasicMaterial({color:0xffe9b0}),mBlack=new THREE.MeshLambertMaterial({color:0x14171b});
+  function bx(w,h,d,m,x,y,z,ry){var o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);if(ry)o.rotation.y=ry;scene.add(o);return o}
+  function cyl(r,h,m,x,y,z){var o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,12),m);o.position.set(x,y,z);scene.add(o);return o}
+  function col(x,z,hw,hd,top,bot){var o={x:x,z:z,hw:hw,hd:hd,top:top};if(bot!==undefined)o.bot=bot;boxes.push(o)}
+  // floor and apron
+  bx(D+1.5,3,L+1.5,mConc,cx,gy-1.45,cz);
+  bx(11,3,9,mConc,xF-5.5,gy-1.46,cz);
+  // walls
+  bx(T,WH,L,mWall,cx-D/2+T/2,gy+WH/2,cz);
+  bx(D,WH,T,mWallS,cx,gy+WH/2,cz-L/2+T/2);
+  bx(D,WH,T,mWallS,cx,gy+WH/2,cz+L/2-T/2);
+  col(cx-D/2+T/2,cz,T/2,L/2,gy+WH+0.3);
+  col(cx,cz-L/2+T/2,D/2,T/2,gy+WH+0.3);
+  col(cx,cz+L/2-T/2,D/2,T/2,gy+WH+0.3);
+  // roof (gable along x)
+  var ang=Math.atan(RS/(L/2+0.6)),rl=Math.sqrt(Math.pow(L/2+0.6,2)+RS*RS);
+  var r1=bx(D+1,0.35,rl,mRoof,cx,gy+WH+RS/2,cz+(L/2+0.6)/2);r1.rotation.x=ang;
+  var r2=bx(D+1,0.35,rl,mRoof,cx,gy+WH+RS/2,cz-(L/2+0.6)/2);r2.rotation.x=-ang;
+  bx(D+1,0.3,0.7,mDark,cx,gy+WH+RS+0.12,cz);
+  col(cx,cz,D/2+0.5,L/2+0.6,gy+WH+RS+0.3,gy+WH-1.3);
+  // gable ends
+  var sh=new THREE.Shape();sh.moveTo(-L/2,0);sh.lineTo(L/2,0);sh.lineTo(0,RS);sh.closePath();
+  [cx-D/2+T,xF-0.05].forEach(function(px,i){
+    var g=new THREE.Mesh(new THREE.ShapeGeometry(sh),i?mDark:mWall);g.material=i?mDark:mWallS;g.rotation.y=Math.PI/2;g.position.set(px,gy+WH,cz);
+    g.material.side=THREE.DoubleSide;scene.add(g);
+  });
+  // front header, sign, sliding door
+  bx(0.7,1.3,L,mDark,xF-0.2,gy+WH-0.65,cz);
+  var c=document.createElement('canvas');c.width=512;c.height=64;var cx2=c.getContext('2d');
+  cx2.fillStyle='#16191d';cx2.fillRect(0,0,512,64);cx2.fillStyle='#ffd23a';cx2.font='700 34px sans-serif';cx2.textAlign='center';cx2.textBaseline='middle';cx2.fillText('АНГАР · FIGHT FOR FLIGHT',256,34);
+  var sg=new THREE.Mesh(new THREE.PlaneGeometry(14,1.1),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c)}));
+  sg.rotation.y=Math.PI/2;sg.position.set(xF+0.17,gy+WH-0.65,cz);scene.add(sg);
+  bx(0.35,4.3,6,mDoor,xF+0.1,gy+2.15,cz+L/2-3.4);
+  bx(0.25,0.25,L,mMetal,xF+0.2,gy+WH-1.45,cz);
+  // interior
+  function mini(x,y,z,warhead){
+    bx(0.55,0.14,0.8,mBlack,x,y+0.1,z);
+    [[1,1],[-1,1],[1,-1],[-1,-1]].forEach(function(s){
+      bx(0.7,0.05,0.07,mMetal,x+s[0]*0.35,y+0.1,z+s[1]*0.35,s[0]*s[1]*0.785);
+      var d=new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.3,0.02,14),new THREE.MeshLambertMaterial({color:0x8a929c}));d.position.set(x+s[0]*0.6,y+0.2,z+s[1]*0.6);scene.add(d);
+    });
+    if(warhead){var w=cyl(0.1,0.7,mOlive,x,y+0.3,z);w.rotation.x=Math.PI/2}
+  }
+  // workbench along the back wall
+  bx(1.5,0.12,9,mWood,cx-D/2+1.3,gy+0.95,cz-3);bx(1.4,0.9,8.8,mMetal,cx-D/2+1.3,gy+0.45,cz-3);
+  col(cx-D/2+1.3,cz-3,0.8,4.5,gy+1.05);
+  mini(cx-D/2+1.3,gy+1.0,cz-6.2,false);mini(cx-D/2+1.3,gy+1.0,cz-3.4,true);mini(cx-D/2+1.3,gy+1.0,cz-0.6,false);
+  // crates and barrels (south side)
+  [[0,0,1.6,1.4,1.4],[2.0,0.2,1.4,1.2,1.2],[0.6,1.9,1.5,1.5,1.5],[1.0,0.9,1.2,1.0,1.0]].forEach(function(k,i){
+    var px=cx-D/2+2.4+k[0],pz=cz+L/2-2.6-k[1]*0.5+(i?0:0.0),y0=i===3?gy+1.5:gy;
+    var m=i%2?mOlive2:mOlive;bx(k[2],k[3],k[4],m,px,y0+k[3]/2,pz);
+    if(i!==3)col(px,pz,k[2]/2,k[4]/2,gy+k[3]+0.05);
+  });
+  cyl(0.45,1.2,new THREE.MeshLambertMaterial({color:0xb53a2a}),cx+1,gy+0.6,cz-L/2+1.3);
+  cyl(0.45,1.2,new THREE.MeshLambertMaterial({color:0x2f5fa8}),cx+2.1,gy+0.6,cz-L/2+1.3);
+  col(cx+1.55,cz-L/2+1.3,1.1,0.55,gy+1.25);
+  // shelves on north wall
+  bx(4.6,0.12,0.6,mMetal,cx-1,gy+1.6,cz-L/2+1);bx(4.6,0.12,0.6,mMetal,cx-1,gy+2.6,cz-L/2+1);
+  bx(0.9,0.7,0.5,mOlive,cx-2.5,gy+2.0,cz-L/2+1);bx(0.9,0.7,0.5,mOlive2,cx-1,gy+3.0,cz-L/2+1);bx(0.9,0.7,0.5,mOlive,cx+0.5,gy+2.0,cz-L/2+1);
+  // launch stand with drone in the middle
+  bx(2.2,0.5,2.2,mMetal,cx+1.2,gy+0.3,cz+0.5);col(cx+1.2,cz+0.5,1.1,1.1,gy+0.6);
+  mini(cx+1.2,gy+0.55,cz+0.5,true);
+  // lamps and floor light
+  [-6.5,0,6.5].forEach(function(lz){
+    cyl(0.04,1.6,mMetal,cx,gy+WH+1.6,cz+lz);
+    var h=new THREE.Mesh(new THREE.ConeGeometry(0.6,0.4,14,1,true),mDark);h.position.set(cx,gy+WH+0.8,cz+lz);h.material.side=THREE.DoubleSide;scene.add(h);
+    var l=new THREE.Mesh(new THREE.CircleGeometry(0.32,14),mLamp);l.rotation.x=Math.PI/2;l.position.set(cx,gy+WH+0.62,cz+lz);scene.add(l);
+    var fl=new THREE.Mesh(new THREE.CircleGeometry(4.2,24),mFloorGlow);fl.rotation.x=-Math.PI/2;fl.position.set(cx,gy+0.09,cz+lz);scene.add(fl);
   });
 })();
 
@@ -510,12 +606,12 @@ var cloudMat=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacit
 })();
 
 // war mode (mission): ground vehicles, anti-air guns, Shahed drones, co-op sync
-var war={lives:8,hp:100,over:false,won:false,msg:'',hitT:-9999,tw:0,beepT:0,tanks:0,trucks:0,aa:0,shot:0,breach:0,lastBreach:0,paid:false,reward:0};
+var war={lives:8,hp:100,over:false,won:false,msg:'',hitT:-9999,tw:0,beepT:0,tanks:0,trucks:0,aa:0,bunker:0,shot:0,breach:0,lastBreach:0,paid:false,reward:0};
 var TANKS_N=4,TRUCKS_N=6,AA_N=3,SH_SPEED=34,MAX_LIVES=8;
 var NET={online:false,code:'',id:'',name:'',off:0,t0:-1,seed:1,dead:{},pending:[],peers:{},players:1,err:'',busy:false,resetReq:false,quiet:0,timer:0};
 function coop(){return S.net==='coop'&&NET.online}
 var warGroup=new THREE.Group();warGroup.visible=false;scene.add(warGroup);
-var wveh=[],tracers=[],fxs=[],shMesh={},shLive=[];
+var BUNKER=null,wveh=[],tracers=[],fxs=[],shMesh={},shLive=[];
 var wMat={tank:new THREE.MeshLambertMaterial({color:0x4b5535}),dark:new THREE.MeshLambertMaterial({color:0x202328}),truck:new THREE.MeshLambertMaterial({color:0x5a6240}),tarp:new THREE.MeshLambertMaterial({color:0x6d7250}),wreck:new THREE.MeshLambertMaterial({color:0x141414})};
 var flameMat=new THREE.MeshBasicMaterial({color:0xff7a1a,transparent:true,opacity:0.7,blending:THREE.AdditiveBlending,depthWrite:false});
 var sphereG=new THREE.SphereGeometry(1,10,8);
@@ -543,6 +639,44 @@ function buildAA(){
   mk(g,new THREE.CylinderGeometry(0.8,0.9,0.9,10),wMat.tank,0,1.1,0);
   var b1=mk(g,new THREE.BoxGeometry(0.16,0.16,3.2),wMat.dark,-0.35,1.9,-1.1);b1.rotation.x=0.6;
   var b2=mk(g,new THREE.BoxGeometry(0.16,0.16,3.2),wMat.dark,0.35,1.9,-1.1);b2.rotation.x=0.6;
+  return g;
+}
+function buildBunker(){
+  var g=new THREE.Group(),gy=H(BKX,BKZ),c=document.createElement('canvas');c.width=c.height=128;var x=c.getContext('2d'),rr=rng(21);
+  x.fillStyle='#3f5430';x.fillRect(0,0,128,128);
+  for(var i=0;i<90;i++){x.fillStyle=['#4d6638','#35492a','#5b7040','#2d3f24'][i&3];x.beginPath();x.arc(rr()*128,rr()*128,4+rr()*12,0,7);x.fill()}
+  var tx=new THREE.CanvasTexture(c);tx.wrapS=tx.wrapT=THREE.RepeatWrapping;tx.repeat.set(2,1);
+  var mG=new THREE.MeshLambertMaterial({color:0xffffff,map:tx}),mC=new THREE.MeshLambertMaterial({color:0x8d9094}),mCd=new THREE.MeshLambertMaterial({color:0x6c7075});
+  var mO=new THREE.MeshLambertMaterial({color:0x4d5a34}),mL=new THREE.MeshBasicMaterial({color:0xffe9b0}),mGl=new THREE.MeshBasicMaterial({color:0xffe2a0,transparent:true,opacity:0.16,blending:THREE.AdditiveBlending,depthWrite:false});
+  function B(w,h,d,m,px,py,pz,col){mk(g,new THREE.BoxGeometry(w,h,d),m,px,py,pz);if(col)boxes.push({x:BKX+px,z:BKZ+pz,hw:w/2,hd:d/2,top:gy+py+h/2,bot:gy+py-h/2})}
+  // concrete room (inside x -6..3.4, z -3.5..3.5, ceiling 3.2) and entrance corridor to +x
+  B(10.6,3,8.2,mCd,-1.3,-1.4,0,false);
+  B(0.6,3.5,8.2,mC,-6.3,1.7,0,true);
+  B(10.6,3.5,0.6,mC,-1.3,1.7,-3.8,true);B(10.6,3.5,0.6,mC,-1.3,1.7,3.8,true);
+  B(10.6,0.5,8.2,mC,-1.3,3.45,0,true);
+  B(0.6,3.5,2.6,mC,3.7,1.7,-2.8,true);B(0.6,3.5,2.6,mC,3.7,1.7,2.8,true);B(0.6,1.1,3.0,mC,3.7,3.15,0,true);
+  B(4,2.8,0.3,mC,6,1.4,-1.65,true);B(4,2.8,0.3,mC,6,1.4,1.65,true);B(4,0.3,3.6,mC,6,2.95,0,true);
+  B(0.7,3.4,0.7,mC,8.2,1.7,-1.95,true);B(0.7,3.4,0.7,mC,8.2,1.7,1.95,true);B(0.7,0.7,4.6,mC,8.2,3.25,0,true);
+  B(6,3,4,mCd,11,-1.45,0,false);
+  // earth cover (solid)
+  B(11.6,1.2,9.4,mG,-1.5,4.3,0,true);B(9.2,1.0,7,mG,-1.5,5.4,0,true);B(6,0.8,4.6,mG,-1.5,6.3,0,true);
+  B(10.6,2.0,2.8,mG,-1.3,1.0,-5.5,true);B(10.6,2.0,2.8,mG,-1.3,1.0,5.5,true);
+  B(10.6,1.0,1.6,mG,-1.3,2.5,-4.9,true);B(10.6,1.0,1.6,mG,-1.3,2.5,4.9,true);
+  B(2.8,2.0,9.4,mG,-8,1.0,0,true);B(1.6,1.0,7.2,mG,-7.5,2.5,0,true);
+  B(4,2.3,2.0,mG,6,1.15,-2.8,true);B(4,2.3,2.0,mG,6,1.15,2.8,true);B(4.2,0.6,3.8,mG,6,3.4,0,true);
+  // interior props
+  [-4,-1.2,1.6].forEach(function(lx){
+    var l=new THREE.Mesh(new THREE.CircleGeometry(0.3,12),mL);l.rotation.x=Math.PI/2;l.position.set(lx,3.15,0);g.add(l);
+    var f=new THREE.Mesh(new THREE.CircleGeometry(3,20),mGl);f.rotation.x=-Math.PI/2;f.position.set(lx,0.08,0);g.add(f);
+  });
+  B(1.6,1.4,2.4,mO,-5.0,0.7,0,true);B(1.1,1.0,1.1,mO,-3.6,0.5,2.6,true);B(2.2,0.9,1.0,new THREE.MeshLambertMaterial({color:0x6b5238}),-3.6,0.45,-2.7,true);
+  B(3,0.1,0.5,mCd,-1.3,1.5,-3.4,false);B(3,0.1,0.5,mCd,-1.3,2.5,-3.4,false);
+  [-2.4,-1.3,-0.2].forEach(function(px){var w=mk(g,new THREE.CylinderGeometry(0.18,0.18,0.9,10),mO,px,1.95,-3.4)});
+  // vents, antenna, camouflage net over the entrance
+  [[-3,-1.4],[-3,1.4]].forEach(function(p){mk(g,new THREE.CylinderGeometry(0.35,0.4,1.8,8),wMat.dark,p[0],7.4,p[1])});
+  mk(g,new THREE.CylinderGeometry(0.05,0.05,5,6),wMat.tank,-1,9.0,1.8);
+  var net=mk(g,new THREE.PlaneGeometry(7,6),new THREE.MeshLambertMaterial({color:0x3a4a2a,side:THREE.DoubleSide,transparent:true,opacity:0.85}),9.2,3.9,0);net.rotation.x=-Math.PI/2;
+  [-1.5,1.5].forEach(function(pz){B(1.4,0.8,0.9,wMat.tarp,10.6,0.4,pz*1.6,false)});
   return g;
 }
 function buildShahed(){
@@ -574,6 +708,7 @@ function buildShahed(){
     });
     reg('aa',buildAA(),gr.x+lx*16,gr.z+lz*16,lx,lz,0,2.8,3.5);
   });
+  BUNKER=reg('bunker',buildBunker(),BKX,BKZ,0,0,0,0,4.5);BUNKER.hidden=true;
   var trG=new THREE.BoxGeometry(0.14,0.14,3.4),trM=new THREE.MeshBasicMaterial({color:0xffd060,blending:THREE.AdditiveBlending,transparent:true,opacity:0.95,depthWrite:false});
   for(var ti=0;ti<70;ti++){var tm=new THREE.Mesh(trG,trM);tm.visible=false;scene.add(tm);tracers.push({m:tm,on:false,vx:0,vy:0,vz:0,life:0})}
 })();
@@ -675,14 +810,14 @@ function detonate(auto){
   for(i=0;i<wveh.length;i++){
     v=wveh[i];if(!v.alive)continue;
     dx=v.g.position.x-p.x;dy=v.g.position.y+1.5-p.y;dz=v.g.position.z-p.z;d=Math.sqrt(dx*dx+dy*dy+dz*dz);
-    if(d<DR+v.r){markDead(v.id);destroyVeh(v,true);boomQ.push({t:0.06+d*0.012,x:v.g.position.x,y:v.g.position.y+1.5,z:v.g.position.z,k:v.type==='tank'?10:8});n++}
+    if(d<(v.type==='bunker'?8.5*(D().blast||1):DR+v.r)){markDead(v.id);destroyVeh(v,true);boomQ.push({t:0.06+d*0.012,x:v.g.position.x,y:v.g.position.y+1.5,z:v.g.position.z,k:v.type==='bunker'?16:(v.type==='tank'?10:8)});n++}
   }
   for(var k in shMesh){
     var m=shMesh[k];dx=m.position.x-p.x;dy=m.position.y-p.y;dz=m.position.z-p.z;
     if(dx*dx+dy*dy+dz*dz<DR*DR*1.6){markDead('s'+k);sh++}
   }
   if(!coop()&&sh)war.lives=Math.min(MAX_LIVES,war.lives+sh);
-  var left=0;wveh.forEach(function(w){if(w.alive&&w.type!=='aa')left++});
+  var left=0;wveh.forEach(function(w){if(w.alive&&w.type!=='aa'&&w.type!=='bunker')left++});
   if(!left){war.over=true;war.won=true;war.msg='';toast('Місію виконано','good')}
   else toast('ПІДРИВ · цілей: '+n+(sh?' · Shahed: '+sh:''),n||sh?'good':'bad');
   crash('Підрив',true);
@@ -694,7 +829,7 @@ function clearWarFx(){
   fxs.forEach(function(f){scene.remove(f.m);if(!f.shared)f.m.material.dispose()});fxs.length=0;boomQ.length=0;shake.end=0;flash.end=0;
 }
 function restoreVeh(){
-  wveh.forEach(function(v){v.alive=true;v.orig.forEach(function(o){o[0].material=o[1]});if(v.flame){v.g.remove(v.flame);v.flame=null}});
+  wveh.forEach(function(v){v.alive=true;v.orig.forEach(function(o){o[0].material=o[1]});if(v.type==='bunker')v.hidden=true;if(v.flame){v.g.remove(v.flame);v.flame=null}});
 }
 function resetWar(){
   war.lives=MAX_LIVES;war.hp=100;war.over=false;war.won=false;war.msg='';war.lastBreach=0;war.paid=false;war.reward=0;war.tanks=0;war.trucks=0;war.aa=0;war.shot=0;war.breach=0;
@@ -706,7 +841,7 @@ function markDead(id){NET.dead[id]=1;NET.pending.push(id)}
 function destroyVeh(v,quiet){
   v.alive=false;v.orig.forEach(function(o){o[0].material=wMat.wreck});
   var fl=new THREE.Mesh(sphereG,flameMat);fl.position.set(0,2,0);fl.scale.setScalar(1.3);v.g.add(fl);v.flame=fl;
-  if(!quiet){var p=v.g.position;explode(p.x,p.y+1.5,p.z,v.type==='tank'?9:7)}
+  if(!quiet){var p=v.g.position;explode(p.x,p.y+1.5,p.z,v.type==='bunker'?15:(v.type==='tank'?9:7))}
 }
 function fireTracer(ox,oy,oz,d){
   var t=null;for(var i=0;i<tracers.length;i++){if(!tracers[i].on){t=tracers[i];break}}
@@ -719,7 +854,7 @@ function fireTracer(ox,oy,oz,d){
   t.m.position.set(ox,oy,oz);t.m.visible=true;t.m.lookAt(ox+t.vx,oy+t.vy,oz+t.vz);
 }
 function payout(){
-  war.paid=true;var r=500+war.shot*80+(coop()?0:Math.max(0,war.lives)*40);
+  war.paid=true;var r=500+war.shot*80+(coop()?0:Math.max(0,war.lives)*40)+(war.bunker?400:0);
   war.reward=r;SHOP.money+=r;saveShop();shopBtns();toast('Гроші за місію: +'+r+' ₴','good');
 }
 function warT(){return coop()?(Date.now()+NET.off-NET.t0)/1000:war.tw}
@@ -728,22 +863,23 @@ function warUpdate(dt){
   if(!coop())war.tw+=dt;
   var T=warT(),quiet=now<NET.quiet;
   // ground vehicles
-  var cT=0,cK=0,cA=0;
+  var cT=0,cK=0,cA=0,cB=0;
   wveh.forEach(function(v){
     var dead=!!NET.dead[v.id];
     if(dead&&v.alive)destroyVeh(v,quiet);
     if(v.alive){
+      if(v.type==='bunker'&&v.hidden&&!st.crashed&&!war.over&&v.g.position.distanceTo(st.p)<75){v.hidden=false;toast('Знайдено секретний бункер','good');beep(520,880,0.2,'triangle')}
       if(v.type==='truck'){
         var ph=T*0.16+v.ph,s=Math.sin(ph),c=Math.cos(ph),x=v.x0+v.lx*s*v.amp,z=v.z0+v.lz*s*v.amp,dir=c>=0?1:-1;
         v.g.position.set(x,H(x,z),z);v.g.rotation.y=Math.atan2(-dir*v.lx,-dir*v.lz);
       }
     }else{
-      if(v.type==='tank')cT++;else if(v.type==='truck')cK++;else cA++;
+      if(v.type==='tank')cT++;else if(v.type==='truck')cK++;else if(v.type==='bunker')cB=1;else cA++;
       v.sT-=dt;if(v.sT<=0){v.sT=1.3;puff(v.g.position.x,v.g.position.y+2.5,v.g.position.z,6)}
       if(v.flame)v.flame.scale.setScalar(1.1+0.3*Math.sin(now/70+v.ph));
     }
   });
-  war.tanks=cT;war.trucks=cK;war.aa=cA;
+  war.tanks=cT;war.trucks=cK;war.aa=cA;war.bunker=cB;
   // anti-air guns
   if(!war.over&&!st.crashed){
     wveh.forEach(function(v){
@@ -1521,11 +1657,13 @@ function drawRadar(U,fs,mx,my,now){
   hx.strokeStyle='rgba(120,255,160,0.7)';hx.lineWidth=1.5;hx.beginPath();hx.moveTo(cx,cy);hx.lineTo(cx+Math.cos(sa)*R,cy+Math.sin(sa)*R);hx.stroke();
   // AA danger zones and units
   for(i=0;i<wveh.length;i++){
-    var v=wveh[i];if(!v.alive)continue;
+    var v=wveh[i];if(!v.alive||v.hidden)continue;
     var p=v.g.position,q=pt(p.x,p.z,false);if(!q)continue;
     if(v.type==='aa'){
       hx.strokeStyle='rgba(120,255,160,0.55)';hx.setLineDash([3,3]);hx.lineWidth=1;hx.beginPath();hx.arc(q[0],q[1],90*R/RM,0,6.2832);hx.stroke();hx.setLineDash([]);
       hx.fillStyle='#b8ffc9';hx.beginPath();hx.moveTo(q[0],q[1]-4*U);hx.lineTo(q[0]+3.5*U,q[1]+3*U);hx.lineTo(q[0]-3.5*U,q[1]+3*U);hx.closePath();hx.fill();
+    }else if(v.type==='bunker'){
+      var pu=(1+0.25*Math.sin(now/220))*4.5*U;hx.strokeStyle='#e8fff0';hx.lineWidth=1.6*U;hx.beginPath();hx.moveTo(q[0],q[1]-pu);hx.lineTo(q[0]+pu,q[1]);hx.lineTo(q[0],q[1]+pu);hx.lineTo(q[0]-pu,q[1]);hx.closePath();hx.stroke();
     }else{
       hx.fillStyle='#3dff7a';var s=(v.type==='tank'?3.2:2.4)*U;hx.fillRect(q[0]-s,q[1]-s,s*2,s*2);
     }
@@ -1552,7 +1690,7 @@ function drawRadar(U,fs,mx,my,now){
 function drawWarHud(U,fs,mx,my,now){
   hx.save();hx.textAlign='center';hx.font='600 '+fs+'px JetBrains Mono,monospace';hx.fillStyle='#f3f7fb';
   var y=my+fs*2.6,i,d;
-  hx.fillText('ТАНКИ '+war.tanks+'/'+TANKS_N+'   ВАНТАЖІВКИ '+war.trucks+'/'+TRUCKS_N+'   ППО '+war.aa+'/'+AA_N,W/2,y);
+  hx.fillText('ТАНКИ '+war.tanks+'/'+TANKS_N+'   ВАНТАЖІВКИ '+war.trucks+'/'+TRUCKS_N+'   ППО '+war.aa+'/'+AA_N+(BUNKER&&!BUNKER.hidden?'   БУНКЕР '+war.bunker+'/1':''),W/2,y);
   hx.fillStyle=war.breach>0?'#ff8a3d':'#f3f7fb';
   hx.fillText('SHAHED ЗБИТО '+war.shot+'   ПРОРИВ '+war.breach+'/5   ДРОНИ '+(coop()?'∞':Math.max(0,war.lives)),W/2,y+fs*1.4);
   var bw=150*U,by=y+fs*2.3;hx.strokeStyle='#f3f7fb';hx.lineWidth=1.5*U;hx.strokeRect(W/2-bw/2,by,bw,8*U);
@@ -1566,8 +1704,8 @@ function drawWarHud(U,fs,mx,my,now){
     for(i=0;i<shLive.length;i++){d=shLive[i].position.distanceTo(st.p);if(d<bd){bd=d;bs=shLive[i]}}
     if(bs)drawMark(bs.position,'SHAHED','#ff5a5a',U,fs);
     var bv=null;bd=1e9;
-    for(i=0;i<wveh.length;i++){var v=wveh[i];if(!v.alive||v.type==='aa')continue;d=v.g.position.distanceTo(st.p);if(d<bd){bd=d;bv=v}}
-    if(bv){tp.copy(bv.g.position);tp.y+=2;drawMark(tp,bv.type==='tank'?'ТАНК':'ВАНТ.','#ffd23a',U,fs)}
+    for(i=0;i<wveh.length;i++){var v=wveh[i];if(!v.alive||v.hidden||v.type==='aa')continue;d=v.g.position.distanceTo(st.p);if(d<bd){bd=d;bv=v}}
+    if(bv){tp.copy(bv.g.position);tp.y+=2;drawMark(tp,bv.type==='tank'?'ТАНК':(bv.type==='bunker'?'БУНКЕР':'ВАНТ.'),bv.type==='bunker'?'#3dff7a':'#ffd23a',U,fs)}
     for(var id in NET.peers){var gh=ghosts[id];if(gh&&gh.visible&&gh.position.distanceTo(st.p)<500)drawMark(gh.position,NET.peers[id].name,'#35e0ff',U,fs)}
   }
   if(now<flash.end){hx.fillStyle='rgba(255,236,200,'+(flash.a*(flash.end-now)/flash.dur)+')';hx.fillRect(0,0,W,HH)}
@@ -1853,7 +1991,7 @@ function shopRender(){
         (lv>=3?'<button class="mini" type="button" disabled>МАКС</button>':'<button class="mini buy" type="button" data-act="up" data-k="'+u.k+'"'+(SHOP.money<c?' disabled':'')+'>Покращити · '+c+' ₴</button>')+'</div>';
     }).join('')+'</div>';
   }
-  h+='<p class="sh-note">Гроші дають лише за виконану місію: 500 ₴ + 80 ₴ за кожен збитий Shahed (у соло ще 40 ₴ за залишений дрон).</p></div>';
+  h+='<p class="sh-note">Гроші дають лише за виконану місію: 500 ₴ + 80 ₴ за кожен збитий Shahed (у соло ще 40 ₴ за залишений дрон) + 400 ₴ за знищений секретний бункер.</p></div>';
   var el=$('#shop');el.innerHTML=h;
   if(shopTab==='d'){var cs=el.querySelectorAll('canvas');DRONES.forEach(function(d,i){drawIcon(cs[i],d)})}
   if(shopTab==='p'){var pcs=el.querySelectorAll('canvas.pc');for(var pi=0;pi<pcs.length;pi++)drawPropIcon(pcs[pi],pcs[pi].dataset.c)}
@@ -1931,7 +2069,7 @@ function frame(now){
   st.speed=st.v.length();
   if(!started){
     // idle fly-by camera around the pad
-    var a=now/9000;camera.fov=60;camera.position.set(Math.cos(a)*26,9+Math.sin(a*1.7)*2,Math.sin(a)*26);camera.lookAt(0,4,0);camera.updateProjectionMatrix();
+    var a=Math.sin(now/5200)*1.5;camera.fov=60;camera.position.set(Math.cos(a)*26,9+Math.sin(a*1.7)*2,Math.sin(a)*26);camera.lookAt(0,4,0);camera.updateProjectionMatrix();
     drone.visible=true;drone.position.set(0,0.1,0);sky.position.copy(camera.position);
     shadow.position.set(0,0.05,0);
   }else{updateVisuals(dt);updateCamera(now)}
